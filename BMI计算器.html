@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMI 计算器</title>
+    <style>
+        /* ========== 全局重置与基础样式 ========== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* 默认渐变背景，页面加载后 JS 会随机替换 */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: background 0.8s ease;
+            padding: 20px;
+        }
+
+        /* ========== 主卡片 ========== */
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.92);
+            /* 磨砂玻璃效果 */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px 32px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ========== 标题区域 ========== */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #333;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #666;
+            margin-top: 6px;
+        }
+
+        /* ========== 表单区域 ========== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 6px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            font-size: 16px;
+            color: #333;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            border-color: #667eea;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        /* 去除数字输入框的箭头 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .unit {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
+            color: #888;
+            pointer-events: none;
+        }
+
+        .error-msg {
+            display: none;
+            font-size: 13px;
+            color: #e74c3c;
+            margin-top: 6px;
+            animation: shake 0.3s ease;
+        }
+
+        .form-group.is-error input {
+            border-color: #e74c3c;
+            background: #fdf2f2;
+        }
+
+        .form-group.is-error .error-msg {
+            display: block;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* ========== 按钮区域 ========== */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        button {
+            flex: 1;
+            height: 48px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            opacity: 0.95;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #666;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            border-color: #bbb;
+            background: #f5f5f5;
+        }
+
+        /* ========== 结果区域 ========== */
+        .result {
+            display: none;
+            margin-top: 28px;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-value {
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .result-label {
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.6);
+            margin-bottom: 12px;
+        }
+
+        .result-tag {
+            display: inline-block;
+            padding: 8px 20px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 20px;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        /* 各分类配色 */
+        .result.underweight {
+            background: #e3f2fd;
+        }
+        .result.underweight .result-value,
+        .result.underweight .result-tag { color: #1976d2; }
+        .result.underweight .result-tag { background: #1976d2; color: #fff; }
+
+        .result.normal {
+            background: #e8f5e9;
+        }
+        .result.normal .result-value,
+        .result.normal .result-tag { color: #388e3c; }
+        .result.normal .result-tag { background: #388e3c; color: #fff; }
+
+        .result.overweight {
+            background: #fff3e0;
+        }
+        .result.overweight .result-value,
+        .result.overweight .result-tag { color: #f57c00; }
+        .result.overweight .result-tag { background: #f57c00; color: #fff; }
+
+        .result.obese {
+            background: #ffebee;
+        }
+        .result.obese .result-value,
+        .result.obese .result-tag { color: #d32f2f; }
+        .result.obese .result-tag { background: #d32f2f; color: #fff; }
+
+        /* ========== 标准参考表 ========== */
+        .reference {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .reference h3 {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 12px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .ref-table {
+            width: 100%;
+            font-size: 13px;
+            border-collapse: collapse;
+        }
+
+        .ref-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .ref-table td:last-child {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .ref-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .dot-underweight { background: #1976d2; }
+        .dot-normal      { background: #388e3c; }
+        .dot-overweight  { background: #f57c00; }
+        .dot-obese       { background: #d32f2f; }
+
+        /* ========== 响应式适配 ========== */
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            .card {
+                padding: 28px 20px;
+            }
+            .result-value {
+                font-size: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<main class="card">
+    <!-- 标题 -->
+    <header class="header">
+        <div class="header-icon">⚖️</div>
+        <h1>BMI 计算器</h1>
+        <p>快速了解您的身体质量指数</p>
+    </header>
+
+    <!-- 表单 -->
+    <form id="bmiForm" novalidate>
+        <div class="form-group" id="groupHeight">
+            <label for="height">身高</label>
+            <div class="input-wrap">
+                <input
+                    type="number"
+                    id="height"
+                    name="height"
+                    placeholder="请输入身高"
+                    step="0.1"
+                    min="0"
+                    aria-describedby="errorHeight"
+                />
+                <span class="unit">cm</span>
+            </div>
+            <span class="error-msg" id="errorHeight" role="alert"></span>
+        </div>
+
+        <div class="form-group" id="groupWeight">
+            <label for="weight">体重</label>
+            <div class="input-wrap">
+                <input
+                    type="number"
+                    id="weight"
+                    name="weight"
+                    placeholder="请输入体重"
+                    step="0.1"
+                    min="0"
+                    aria-describedby="errorWeight"
+                />
+                <span class="unit">kg</span>
+            </div>
+            <span class="error-msg" id="errorWeight" role="alert"></span>
+        </div>
+
+        <div class="btn-group">
+            <button type="submit" class="btn-primary">计算 BMI</button>
+            <button type="button" class="btn-secondary" id="btnReset">重置</button>
+        </div>
+    </form>
+
+    <!-- 结果 -->
+    <section class="result" id="resultArea" aria-live="polite">
+        <div class="result-label">您的 BMI 指数为</div>
+        <div class="result-value" id="resultValue">--</div>
+        <span class="result-tag" id="resultTag">--</span>
+    </section>
+
+    <!-- 参考标准 -->
+    <section class="reference">
+        <h3>中国成人 BMI 标准参考</h3>
+        <table class="ref-table">
+            <tbody>
+                <tr>
+                    <td><span class="ref-dot dot-underweight"></span>偏瘦</td>
+                    <td>BMI &lt; 18.5</td>
+                </tr>
+                <tr>
+                    <td><span class="ref-dot dot-normal"></span>正常</td>
+                    <td>18.5 ≤ BMI &lt; 24</td>
+                </tr>
+                <tr>
+                    <td><span class="ref-dot dot-overweight"></span>偏胖</td>
+                    <td>24 ≤ BMI &lt; 28</td>
+                </tr>
+                <tr>
+                    <td><span class="ref-dot dot-obese"></span>肥胖</td>
+                    <td>BMI ≥ 28</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+    (function () {
+        'use strict';
+
+        // ========== 随机背景渐变 ==========
+        // 参考图中的 4 个配色（每次随机抽 2 个组成渐变）
+        (function initRandomBackground() {
+            const palette = ['#AE8D92', '#F8F7F4', '#E3D8D4', '#BBA7A1'];
+            // 洗牌算法（Fisher-Yates）随机排序
+            for (let i = palette.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [palette[i], palette[j]] = [palette[j], palette[i]];
+            }
+            // 取前两个作为渐变色
+            const c1 = palette[0];
+            const c2 = palette[1];
+            document.body.style.background =
+                'linear-gradient(135deg, ' + c1 + ' 0%, ' + c2 + ' 100%)';
+        })();
+
+        // ========== DOM 元素引用 ==========
+        const form        = document.getElementById('bmiForm');
+        const inputHeight = document.getElementById('height');
+        const inputWeight = document.getElementById('weight');
+        const groupHeight = document.getElementById('groupHeight');
+        const groupWeight = document.getElementById('groupWeight');
+        const errorHeight = document.getElementById('errorHeight');
+        const errorWeight = document.getElementById('errorWeight');
+        const btnReset    = document.getElementById('btnReset');
+        const resultArea  = document.getElementById('resultArea');
+        const resultValue = document.getElementById('resultValue');
+        const resultTag   = document.getElementById('resultTag');
+
+        // ========== 验证函数 ==========
+
+        /**
+         * 显示单个字段的错误信息
+         * @param {HTMLElement} group - 表单组容器
+         * @param {HTMLElement} errorEl - 错误提示元素
+         * @param {string} msg - 错误文本
+         */
+        function showError(group, errorEl, msg) {
+            group.classList.add('is-error');
+            errorEl.textContent = msg;
+        }
+
+        /**
+         * 清除单个字段的错误状态
+         * @param {HTMLElement} group
+         * @param {HTMLElement} errorEl
+         */
+        function clearError(group, errorEl) {
+            group.classList.remove('is-error');
+            errorEl.textContent = '';
+        }
+
+        /**
+         * 验证输入是否有效
+         * @returns {boolean} 验证是否通过
+         */
+        function validate() {
+            let isValid = true;
+
+            // 身高验证
+            const heightVal = inputHeight.value.trim();
+            if (heightVal === '') {
+                showError(groupHeight, errorHeight, '请输入身高');
+                isValid = false;
+            } else if (Number(heightVal) <= 0) {
+                showError(groupHeight, errorHeight, '身高必须大于 0');
+                isValid = false;
+            } else {
+                clearError(groupHeight, errorHeight);
+            }
+
+            // 体重验证
+            const weightVal = inputWeight.value.trim();
+            if (weightVal === '') {
+                showError(groupWeight, errorWeight, '请输入体重');
+                isValid = false;
+            } else if (Number(weightVal) <= 0) {
+                showError(groupWeight, errorWeight, '体重必须大于 0');
+                isValid = false;
+            } else {
+                clearError(groupWeight, errorWeight);
+            }
+
+            return isValid;
+        }
+
+        // ========== BMI 计算与分类 ==========
+
+        /**
+         * 计算 BMI 并返回分类信息
+         * @param {number} heightCm - 身高（厘米）
+         * @param {number} weightKg - 体重（公斤）
+         * @returns {{bmi: number, category: string, className: string}}
+         */
+        function calcBMI(heightCm, weightKg) {
+            const heightM = heightCm / 100;
+            const bmi = weightKg / (heightM * heightM);
+            const bmiFixed = Math.round(bmi * 10) / 10; // 保留一位小数
+
+            let category, className;
+            if (bmiFixed < 18.5) {
+                category = '偏瘦';
+                className = 'underweight';
+            } else if (bmiFixed < 24) {
+                category = '正常';
+                className = 'normal';
+            } else if (bmiFixed < 28) {
+                category = '偏胖';
+                className = 'overweight';
+            } else {
+                category = '肥胖';
+                className = 'obese';
+            }
+
+            return { bmi: bmiFixed, category, className };
+        }
+
+        // ========== 结果渲染 ==========
+
+        /**
+         * 显示计算结果
+         * @param {number} bmi
+         * @param {string} category
+         * @param {string} className
+         */
+        function showResult(bmi, category, className) {
+            // 先移除所有分类样式
+            resultArea.classList.remove('underweight', 'normal', 'overweight', 'obese');
+            // 添加当前分类样式
+            resultArea.classList.add(className);
+            // 更新数值与标签
+            resultValue.textContent = bmi.toFixed(1);
+            resultTag.textContent = category;
+            // 显示结果区域
+            resultArea.classList.add('show');
+        }
+
+        /**
+         * 隐藏结果区域
+         */
+        function hideResult() {
+            resultArea.classList.remove('show', 'underweight', 'normal', 'overweight', 'obese');
+            resultValue.textContent = '--';
+            resultTag.textContent = '--';
+        }
+
+        // ========== 事件绑定 ==========
+
+        // 计算按钮（表单提交）
+        form.addEventListener('submit', function (event) {
+            event.preventDefault(); // 阻止默认提交
+
+            if (!validate()) return;
+
+            const height = parseFloat(inputHeight.value);
+            const weight = parseFloat(inputWeight.value);
+            const { bmi, category, className } = calcBMI(height, weight);
+            showResult(bmi, category, className);
+        });
+
+        // 重置按钮
+        btnReset.addEventListener('click', function () {
+            form.reset();
+            clearError(groupHeight, errorHeight);
+            clearError(groupWeight, errorWeight);
+            hideResult();
+            inputHeight.focus();
+        });
+
+        // 输入时即时清除错误提示
+        inputHeight.addEventListener('input', function () {
+            clearError(groupHeight, errorHeight);
+        });
+        inputWeight.addEventListener('input', function () {
+            clearError(groupWeight, errorWeight);
+        });
+    })();
+</script>
+
+</body>
+</html>
